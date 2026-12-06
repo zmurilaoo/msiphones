@@ -35,7 +35,7 @@ test('bloqueia métodos diferentes de GET/HEAD com 405', async () => {
 /* fetch normaliza "../", então a requisição crua é feita com http.get */
 function rawGet(path) {
   return new Promise((resolve, reject) => {
-    require('http').get(base + path, (res) => { res.resume(); resolve(res.statusCode); }).on('error', reject);
+    require('http').get({ host: '127.0.0.1', port: server.address().port, path }, (res) => { res.resume(); resolve(res.statusCode); }).on('error', reject);
   });
 }
 
