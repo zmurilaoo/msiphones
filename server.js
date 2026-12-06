@@ -3,7 +3,7 @@ const fs   = require('fs');
 const path = require('path');
 
 const ROOT = process.cwd();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -71,7 +71,7 @@ setInterval(() => {
   for (const [ip, rec] of rateLimitMap) {
     if (now - rec.start > RATE_WINDOW * 2) rateLimitMap.delete(ip);
   }
-}, RATE_WINDOW);
+}, RATE_WINDOW).unref();
 
 function getClientIp(req) {
   const fwd = req.headers['x-forwarded-for'];
@@ -129,7 +129,7 @@ function honeypot(res) {
   res.end('<!doctype html><html><head><title>Login</title></head><body><form method="post"><input name="user"/><input name="pass" type="password"/><button>Login</button></form></body></html>');
 }
 
-http.createServer((req, res) => {
+function handler(req, res) {
   setSecurityHeaders(res);
 
   const ip  = getClientIp(req);
@@ -154,7 +154,13 @@ http.createServer((req, res) => {
   }
 
   /* ── Padrões de injeção na URL ── */
-  const fullUrl = decodeURIComponent(raw).toLowerCase();
+  let fullUrl;
+  try {
+    fullUrl = decodeURIComponent(raw).toLowerCase();
+  } catch {
+    /* URL com codificação % inválida: antes derrubava o processo */
+    return send(res, 400, 'Bad Request');
+  }
   if (INJECTION_RE.test(fullUrl)) {
     return send(res, 400, 'Bad Request');
   }
@@ -244,4 +250,14 @@ http.createServer((req, res) => {
     .on('error', () => res.end())
     .pipe(res);
 
-}).listen(PORT, '127.0.0.1', () => console.log(`Server running at http://localhost:${PORT}`));
+}
+
+function createServer() {
+  return http.createServer(handler);
+}
+
+if (require.main === module) {
+  createServer().listen(PORT, '127.0.0.1', () => console.log(`Server running at http://localhost:${PORT}`));
+}
+
+module.exports = { createServer, isRateLimited, rateLimitMap, RATE_LIMIT };
