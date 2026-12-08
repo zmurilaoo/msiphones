@@ -1,0 +1,27 @@
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar se a vitrine está no ar
+        run: |
+          URL="https://msiphones.vercel.app/"
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "$URL")
+          TIME=$(curl -s -o /dev/null -w "%{time_total}" --max-time 20 "$URL")
+          echo "Status HTTP: $STATUS | Tempo de resposta: ${TIME}s"
+          echo "### Uptime msiphone" >> "$GITHUB_STEP_SUMMARY"
+          echo "- URL: $URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Status HTTP: $STATUS" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Tempo de resposta: ${TIME}s" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STATUS" != "200" ]; then
+            echo "::error::Site fora do ar (HTTP $STATUS)"
+            exit 1
+          fi
