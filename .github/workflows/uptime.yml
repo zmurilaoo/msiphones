@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Verificar se a vitrine está no ar
         run: |
-          URL="https://msiphones.vercel.app/"
+          URL="https://www.msiphones.com.br/"
           STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "$URL")
           TIME=$(curl -s -o /dev/null -w "%{time_total}" --max-time 20 "$URL")
           echo "Status HTTP: $STATUS | Tempo de resposta: ${TIME}s"
